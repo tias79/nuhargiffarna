@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import process from "node:process";
 import "dotenv/config";
 import {
@@ -7,6 +7,9 @@ import {
   GetObjectCommand,
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
+
+const OUT_DIR = "out";
+const OUT_FILE = `${OUT_DIR}/feed.xml`;
 
 const USAGE = `Usage: node generate-feed.js [--dry-run]
 
@@ -18,7 +21,7 @@ Behavior:
   at the bucket root (overwriting any existing feed.xml).
 
 Options:
-  --dry-run    Build and print the feed, and write local feed.xml, but do
+  --dry-run    Build and print the feed, and write out/feed.xml, but do
                not upload to R2.
 
 Environment (set in .env or your shell):
@@ -272,11 +275,12 @@ async function main() {
 
   const feed = buildFeed(config, episodes, baseUrl, coverKeyByGuid);
 
-  await writeFile("feed.xml", feed, "utf8");
+  await mkdir(OUT_DIR, { recursive: true });
+  await writeFile(OUT_FILE, feed, "utf8");
   console.log(`\nGenerated feed with ${episodes.length} episode(s).`);
 
   if (dryRun) {
-    console.log("Dry run — feed.xml written locally, not uploaded.\n");
+    console.log(`Dry run — ${OUT_FILE} written locally, not uploaded.\n`);
     console.log(feed);
     return;
   }
